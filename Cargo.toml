@@ -23,13 +23,13 @@ path = "src/main.rs"
 # Thin profile: `delegated-http` retargets the HTTP client onto orca's
 # `http.request` capability, so this plugin links NO reqwest/rustls/hyper.
 [dependencies]
-plugin-toolkit = { version = ">=0.2.1-rc.47", registry = "gitea", package = "orca-plugin-toolkit", default-features = false, features = ["tools", "db", "delegated-http"] }
+plugin-toolkit = { version = ">=0.2.8", registry = "gitea", package = "orca-plugin-toolkit", default-features = false, features = ["tools", "db", "delegated-http"] }
 serde     = { version = "1", features = ["derive"] }
 schemars  = { version = "1", features = ["derive"] }
 thiserror = "2"
 
 [dev-dependencies]
-plugin-toolkit = { version = ">=0.2.1-rc.47", registry = "gitea", package = "orca-plugin-toolkit", default-features = false, features = ["tools", "db", "delegated-http"] }
+plugin-toolkit = { version = ">=0.2.8", registry = "gitea", package = "orca-plugin-toolkit", default-features = false, features = ["tools", "db", "delegated-http"] }
 tokio    = { version = "1", features = ["macros", "rt-multi-thread"] }
 tempfile = "3"
 

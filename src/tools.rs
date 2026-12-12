@@ -51,8 +51,13 @@ pub struct EndpointArgs {
     pub name: String,
 }
 
-/// List every site configured on a UniFi controller.
-#[orca_tool(domain = "unifi", verb = "sites", role = "any")]
+#[orca_tool(
+    id = "01a267fa-424e-7a71-b7a5-127c32bb24c2",
+    domain = "unifi",
+    verb = "sites",
+    role = "any",
+    description = "List every site configured on a UniFi controller."
+)]
 async fn unifi_sites(args: EndpointArgs, _ctx: &ToolCtx) -> Result<Vec<Site>> {
     let cfg = resolve_config(&args.name).await?;
     let client = cfg.build_client()?;
@@ -74,18 +79,26 @@ fn default_site_id() -> String {
     "default".to_string()
 }
 
-/// List managed devices (APs/switches/gateways) on a site, with their basic
-/// status (adopted, online/offline, model).
-#[orca_tool(domain = "unifi", verb = "devices", role = "any")]
+#[orca_tool(
+    id = "01a267fa-424e-7e94-ba1b-2d75375335ba",
+    domain = "unifi",
+    verb = "devices",
+    role = "any",
+    description = "List managed devices (APs/switches/gateways) on a site, with their basic status (adopted, online/offline, model)."
+)]
 async fn unifi_devices(args: SiteArgs, _ctx: &ToolCtx) -> Result<Vec<Device>> {
     let cfg = resolve_config(&args.name).await?;
     let client = cfg.build_client()?;
     Ok(crate::list_devices(&client, &cfg, &args.site_id).await?)
 }
 
-/// List currently connected clients (wired/wireless) on a site, with basic
-/// info (name/hostname, IP, connected AP/switch).
-#[orca_tool(domain = "unifi", verb = "clients", role = "any")]
+#[orca_tool(
+    id = "01a267fa-424e-74be-a831-ee962ed04965",
+    domain = "unifi",
+    verb = "clients",
+    role = "any",
+    description = "List currently connected clients (wired/wireless) on a site, with basic info (name/hostname, IP, connected AP/switch)."
+)]
 async fn unifi_clients(args: SiteArgs, _ctx: &ToolCtx) -> Result<Vec<Client>> {
     let cfg = resolve_config(&args.name).await?;
     let client = cfg.build_client()?;
