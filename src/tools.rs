@@ -14,7 +14,7 @@
 
 use plugin_toolkit::prelude::*;
 
-use crate::{Client, Config, Device, Site};
+use crate::{Device, UnifiClient, UnifiConfig, UnifiSite};
 
 // `routes` is a built-in column on every `#[endpoint_resource]` — an ordered
 // fallback list (`--route kind=url`, repeatable, e.g. `--route lan=https://host`)
@@ -30,14 +30,14 @@ pub struct UnifiEndpoint {
     pub enabled: bool,
 }
 
-/// Resolve a registered endpoint into a ready [`Config`]: the first reachable
+/// Resolve a registered endpoint into a ready [`UnifiConfig`]: the first reachable
 /// base URL (`resolve_reachable` over the endpoint's `routes` fallback list)
 /// plus the local API key from the secrets store.
-async fn resolve_config(name: &str) -> Result<Config> {
+async fn resolve_config(name: &str) -> Result<UnifiConfig> {
     let row = endpoint_db::require(name)?;
     let api_key = plugin_toolkit::secrets::resolve_scoped("unifi", name, "api_key")?;
     let base_url = route::resolve_reachable(name, &row.routes, row.insecure).await?;
-    Ok(Config {
+    Ok(UnifiConfig {
         base_url,
         api_key,
         insecure: row.insecure,
@@ -45,7 +45,7 @@ async fn resolve_config(name: &str) -> Result<Config> {
 }
 
 #[derive(clap::Args, Serialize, Deserialize, JsonSchema)]
-pub struct EndpointArgs {
+pub struct UnifiEndpointArgs {
     /// Registered unifi endpoint name.
     #[arg(long)]
     pub name: String,
@@ -58,7 +58,7 @@ pub struct EndpointArgs {
     role = "any",
     description = "List every site configured on a UniFi controller."
 )]
-async fn unifi_sites(args: EndpointArgs, _ctx: &ToolCtx) -> Result<Vec<Site>> {
+async fn unifi_sites(args: UnifiEndpointArgs, _ctx: &ToolCtx) -> Result<Vec<UnifiSite>> {
     let cfg = resolve_config(&args.name).await?;
     let client = cfg.build_client()?;
     Ok(crate::list_sites(&client, &cfg).await?)
@@ -99,7 +99,7 @@ async fn unifi_devices(args: SiteArgs, _ctx: &ToolCtx) -> Result<Vec<Device>> {
     role = "any",
     description = "List currently connected clients (wired/wireless) on a site, with basic info (name/hostname, IP, connected AP/switch)."
 )]
-async fn unifi_clients(args: SiteArgs, _ctx: &ToolCtx) -> Result<Vec<Client>> {
+async fn unifi_clients(args: SiteArgs, _ctx: &ToolCtx) -> Result<Vec<UnifiClient>> {
     let cfg = resolve_config(&args.name).await?;
     let client = cfg.build_client()?;
     Ok(crate::list_clients(&client, &cfg, &args.site_id).await?)

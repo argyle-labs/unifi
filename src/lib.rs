@@ -89,7 +89,7 @@ impl ServiceBackend for UnifiBackend {
 /// A configured site on the controller. Mirrors the Integration API's
 /// `SiteOverview` — only `id` is guaranteed present.
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
-pub struct Site {
+pub struct UnifiSite {
     pub id: String,
     #[serde(default)]
     pub name: String,
@@ -118,7 +118,7 @@ pub struct Device {
 /// A currently connected client (wired or wireless). Mirrors the Integration
 /// API's `ClientOverview` — only `id` is required.
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
-pub struct Client {
+pub struct UnifiClient {
     pub id: String,
     #[serde(default)]
     pub name: String,
@@ -144,7 +144,7 @@ pub struct Client {
 /// so callers can tell "genuinely zero total" apart from "field omitted".
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct Page<T> {
+struct UnifiPage<T> {
     data: Vec<T>,
     #[serde(default)]
     #[allow(dead_code)]
@@ -173,7 +173,7 @@ pub enum UnifiError {
 }
 
 #[derive(Debug, Clone)]
-pub struct Config {
+pub struct UnifiConfig {
     /// Base URL of the UniFi controller (e.g. `https://host:8443`). The
     /// `/proxy/network/integration/v1/<path>` path is joined onto this.
     pub base_url: String,
@@ -183,7 +183,7 @@ pub struct Config {
     pub insecure: bool,
 }
 
-impl Config {
+impl UnifiConfig {
     pub fn new(base_url: impl Into<String>, api_key: impl Into<String>) -> Self {
         Self {
             base_url: base_url.into(),
@@ -269,7 +269,7 @@ async fn get_all_pages<T: DeserializeOwned>(
 
     for _ in 0..MAX_PAGES {
         let page_url = format!("{url}{sep}offset={offset}&limit={PAGE_LIMIT}");
-        let page: Page<T> = get_json(client, &page_url).await?;
+        let page: UnifiPage<T> = get_json(client, &page_url).await?;
         let count = page.count;
         items.extend(page.data);
 
@@ -288,7 +288,10 @@ async fn get_all_pages<T: DeserializeOwned>(
 
 /// `GET /proxy/network/integration/v1/sites` — every configured site,
 /// across all pages.
-pub async fn list_sites(client: &reqwest::Client, cfg: &Config) -> Result<Vec<Site>, UnifiError> {
+pub async fn list_sites(
+    client: &reqwest::Client,
+    cfg: &UnifiConfig,
+) -> Result<Vec<UnifiSite>, UnifiError> {
     let url = cfg.api_url("sites");
     get_all_pages(client, &url).await
 }
@@ -297,7 +300,7 @@ pub async fn list_sites(client: &reqwest::Client, cfg: &Config) -> Result<Vec<Si
 /// managed device on the site, across all pages.
 pub async fn list_devices(
     client: &reqwest::Client,
-    cfg: &Config,
+    cfg: &UnifiConfig,
     site_id: &str,
 ) -> Result<Vec<Device>, UnifiError> {
     let url = cfg.api_url(&format!("sites/{site_id}/devices"));
@@ -308,9 +311,9 @@ pub async fn list_devices(
 /// currently connected client on the site, across all pages.
 pub async fn list_clients(
     client: &reqwest::Client,
-    cfg: &Config,
+    cfg: &UnifiConfig,
     site_id: &str,
-) -> Result<Vec<Client>, UnifiError> {
+) -> Result<Vec<UnifiClient>, UnifiError> {
     let url = cfg.api_url(&format!("sites/{site_id}/clients"));
     get_all_pages(client, &url).await
 }
@@ -327,7 +330,7 @@ mod tests {
 
     #[test]
     fn api_url_joins_cleanly() {
-        let cfg = Config::new("https://host:8443/", "k");
+        let cfg = UnifiConfig::new("https://host:8443/", "k");
         assert_eq!(
             cfg.api_url("sites"),
             "https://host:8443/proxy/network/integration/v1/sites"
@@ -340,7 +343,7 @@ mod tests {
 
     #[test]
     fn page_envelope_requires_data() {
-        let err = serde_json::from_str::<Page<Site>>("{}").unwrap_err();
+        let err = serde_json::from_str::<UnifiPage<UnifiSite>>("{}").unwrap_err();
         assert!(err.to_string().contains("data"), "{err}");
     }
 
@@ -350,7 +353,7 @@ mod tests {
         routes: &[(&str, u16, &str)],
         f: impl FnOnce(
             reqwest::Client,
-            Config,
+            UnifiConfig,
         )
             -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<T, UnifiError>>>>,
     ) -> Result<T, UnifiError> {
@@ -376,7 +379,7 @@ mod tests {
                 .unwrap(),
             )
         });
-        let cfg = Config::new("https://10.0.0.1:8443", "k").insecure(true);
+        let cfg = UnifiConfig::new("https://10.0.0.1:8443", "k").insecure(true);
         plugin_toolkit::capsink::with_cap_sink(sink, || {
             let rt = tokio::runtime::Builder::new_current_thread()
                 .build()
@@ -526,7 +529,7 @@ mod tests {
             )
         });
 
-        let cfg = Config::new("https://10.0.0.1:8443", "k").insecure(true);
+        let cfg = UnifiConfig::new("https://10.0.0.1:8443", "k").insecure(true);
         let got = plugin_toolkit::capsink::with_cap_sink(sink, || {
             let rt = tokio::runtime::Builder::new_current_thread()
                 .build()
