@@ -17,7 +17,6 @@ use unifi::tools as _;
 
 fn main() -> plugin_toolkit::anyhow::Result<()> {
     Plugin::named("unifi")
-        .version(env!("CARGO_PKG_VERSION"))
         .service(UnifiBackend::new("unifi"))
         .tools(["unifi."])
         .serve()
